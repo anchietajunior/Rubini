@@ -21,6 +21,18 @@ module Rubini
       !api_key.nil? && !api_key.empty?
     end
 
+    def self.format_output?
+      config = load_config
+      config.fetch("format_output", true) # default true
+    end
+
+    def self.set_format_output(enabled)
+      ensure_config_dir
+      config = load_config
+      config["format_output"] = enabled
+      save_config(config)
+    end
+
     private
 
     def self.load_api_key

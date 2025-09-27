@@ -14,7 +14,7 @@ module Rubini
       end
     end
 
-    def generate_content(prompt, model: "gemini-1.5-flash")
+    def generate_content(prompt, model: "gemini-2.5-flash")
       response = @connection.post("models/#{model}:generateContent") do |req|
         req.params["key"] = @api_key
         req.body = {
@@ -39,6 +39,20 @@ module Rubini
       handle_response(response)
     end
 
+    def list_models
+      response = @connection.get("models") do |req|
+        req.params["key"] = @api_key
+      end
+
+      case response.status
+      when 200
+        models = response.body.dig("models") || []
+        {success: true, models: models}
+      else
+        {success: false, error: "HTTP #{response.status}: #{response.body}"}
+      end
+    end
+
     private
 
     def handle_response(response)
@@ -56,8 +70,13 @@ module Rubini
         {success: false, error: "API Error: #{error_message}"}
       when 403
         {success: false, error: "Invalid API key or insufficient permissions"}
+      when 404
+        error_message = response.body.dig("error", "message") || "Model not found"
+        {success: false, error: "Model Error: #{error_message}"}
       when 429
         {success: false, error: "Rate limit exceeded. Please try again later."}
+      when 500..599
+        {success: false, error: "Server error (#{response.status}). Please try again later."}
       else
         {success: false, error: "HTTP #{response.status}: #{response.body}"}
       end

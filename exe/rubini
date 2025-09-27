@@ -25,9 +25,10 @@ def show_help
     Uso: rubini [opções]
 
     Opções:
-      -h, --help     Mostra esta mensagem de ajuda
-      -s, --setup    Configura a API key do Gemini
-      -v, --version  Mostra a versão do Rubini
+      -h, --help         Mostra esta mensagem de ajuda
+      -s, --setup        Configura a API key do Gemini
+      -v, --version      Mostra a versão do Rubini
+      -l, --list-models  Lista modelos disponíveis na API
 
     Para obter uma API key:
     1. Acesse https://makersuite.google.com/app/apikey
@@ -57,6 +58,31 @@ OptionParser.new do |opts|
 
   opts.on("-v", "--version", "Mostra a versão do Rubini") do
     puts "Rubini #{Rubini::VERSION}"
+    exit
+  end
+
+  opts.on("-l", "--list-models", "Lista modelos disponíveis na API") do
+    unless Rubini::Config.configured?
+      puts "❌ API key não configurada. Execute 'rubini --setup' primeiro."
+      exit 1
+    end
+
+    begin
+      client = Rubini::Client.new(Rubini::Config.api_key)
+      result = client.list_models
+
+      if result[:success]
+        puts "Modelos disponíveis:"
+        result[:models].each do |model|
+          name = model["name"]&.split("/")&.last || "unknown"
+          puts "  - #{name}"
+        end
+      else
+        puts "❌ Erro ao listar modelos: #{result[:error]}"
+      end
+    rescue => e
+      puts "❌ Erro: #{e.message}"
+    end
     exit
   end
 end.parse!
