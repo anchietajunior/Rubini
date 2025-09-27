@@ -33,6 +33,22 @@ module Rubini
           Rubini::Config.set_format_output(false)
           puts "✅ Formatação de output desativada (modo raw)".colorize(:green)
           next
+        when "spinner"
+          Rubini::Config.set_spinner_style(:spinner)
+          puts "✅ Estilo de loading: spinner clássico".colorize(:green)
+          next
+        when "spinner dots"
+          Rubini::Config.set_spinner_style(:dots)
+          puts "✅ Estilo de loading: pontos animados".colorize(:green)
+          next
+        when "spinner circle"
+          Rubini::Config.set_spinner_style(:circle)
+          puts "✅ Estilo de loading: círculo giratório".colorize(:green)
+          next
+        when "spinner arrow"
+          Rubini::Config.set_spinner_style(:arrow)
+          puts "✅ Estilo de loading: seta rotativa".colorize(:green)
+          next
         when ""
           next
         end
@@ -60,34 +76,39 @@ module Rubini
       puts <<~HELP
 
         #{"Comandos disponíveis:".colorize(:yellow).bold}
-        #{"help".colorize(:cyan)}       - Mostra esta mensagem de ajuda
-        #{"clear".colorize(:cyan)}      - Limpa a tela
-        #{"format".colorize(:cyan)}     - Ativa formatação de Markdown (padrão)
-        #{"format off".colorize(:cyan)} - Desativa formatação (modo raw)
-        #{"exit".colorize(:cyan)}       - Sai do chat (você também pode usar 'quit' ou 'bye')
+        #{"help".colorize(:cyan)}         - Mostra esta mensagem de ajuda
+        #{"clear".colorize(:cyan)}        - Limpa a tela
+        #{"format".colorize(:cyan)}       - Ativa formatação de Markdown (padrão)
+        #{"format off".colorize(:cyan)}   - Desativa formatação (modo raw)
+        #{"exit".colorize(:cyan)}         - Sai do chat (você também pode usar 'quit' ou 'bye')
+
+        #{"Estilos de loading:".colorize(:yellow).bold}
+        #{"spinner".colorize(:cyan)}       - Spinner clássico (padrão)
+        #{"spinner dots".colorize(:cyan)}  - Pontos animados
+        #{"spinner circle".colorize(:cyan)}- Círculo giratório
+        #{"spinner arrow".colorize(:cyan)} - Seta rotativa
 
         #{"Como usar:".colorize(:yellow).bold}
         - Digite qualquer pergunta ou comando
         - O Rubini manterá o contexto da conversa
         - Use linguagem natural
         - A formatação de Markdown está ativa por padrão
+        - Animações interativas durante o processamento
 
       HELP
     end
 
     def process_message(message)
-      print "\n🤔 Pensando...".colorize(:yellow)
-
       # Add user message to history
       @conversation_history << {role: "user", content: message}
 
       # Create context-aware prompt
       prompt = build_conversation_prompt
 
-      result = @client.generate_content(prompt)
-
-      # Clear the "thinking" message
-      print "\r" + " " * 20 + "\r"
+      # Show animated spinner while processing
+      result = Rubini::Spinner.show(style: Rubini::Config.spinner_style) do
+        @client.generate_content(prompt)
+      end
 
       if result[:success]
         ai_response = result[:content]

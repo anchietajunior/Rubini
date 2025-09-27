@@ -33,6 +33,18 @@ module Rubini
       save_config(config)
     end
 
+    def self.spinner_style
+      config = load_config
+      config.fetch("spinner_style", :spinner).to_sym
+    end
+
+    def self.set_spinner_style(style)
+      ensure_config_dir
+      config = load_config
+      config["spinner_style"] = style.to_s
+      save_config(config)
+    end
+
     private
 
     def self.load_api_key
