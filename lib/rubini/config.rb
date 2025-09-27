@@ -1,0 +1,54 @@
+require "fileutils"
+
+module Rubini
+  class Config
+    CONFIG_DIR = File.expand_path("~/.rubini")
+    CONFIG_FILE = File.join(CONFIG_DIR, "config.json")
+
+    def self.api_key
+      @api_key ||= load_api_key
+    end
+
+    def self.set_api_key(key)
+      ensure_config_dir
+      config = load_config
+      config["api_key"] = key
+      save_config(config)
+      @api_key = key
+    end
+
+    def self.configured?
+      !api_key.nil? && !api_key.empty?
+    end
+
+    private
+
+    def self.load_api_key
+      # Try environment variable first
+      env_key = ENV["GEMINI_API_KEY"]
+      return env_key if env_key && !env_key.empty?
+
+      # Try config file
+      config = load_config
+      config["api_key"]
+    end
+
+    def self.load_config
+      return {} unless File.exist?(CONFIG_FILE)
+
+      begin
+        JSON.parse(File.read(CONFIG_FILE))
+      rescue JSON::ParserError
+        {}
+      end
+    end
+
+    def self.save_config(config)
+      File.write(CONFIG_FILE, JSON.pretty_generate(config))
+    end
+
+    def self.ensure_config_dir
+      FileUtils.mkdir_p(CONFIG_DIR) unless Dir.exist?(CONFIG_DIR)
+    end
+  end
+end
